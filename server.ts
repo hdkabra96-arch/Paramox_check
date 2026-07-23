@@ -202,6 +202,31 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 // Serve uploaded media files
 app.use('/uploads', express.static(UPLOADS_DIR));
 
+// Enable CORS for all requests (Hybrid deployment compatibility)
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
+// Helper to dynamically absolute-ify relative image paths in response
+function absoluteUrl(url: string, req: any): string {
+  if (url && url.startsWith('/uploads/')) {
+    return `${req.protocol}://${req.get('host')}${url}`;
+  }
+  return url;
+}
+
+function absoluteUrlArray(urls: string[] | string | null | undefined, req: any): string[] {
+  if (!urls) return [];
+  const arr = Array.isArray(urls) ? urls : (typeof urls === 'string' ? urls.split(',').map(s => s.trim()).filter(Boolean) : []);
+  return arr.map(u => absoluteUrl(u, req));
+}
+
 // Body parsers with larger limit for base64 file uploads
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
@@ -379,6 +404,8 @@ app.get('/api/settings', async (req, res) => {
     }
   } catch (err) {}
 
+  if (merged.home_about_image) merged.home_about_image = absoluteUrl(merged.home_about_image, req);
+  if (merged.about_capabilities_image) merged.about_capabilities_image = absoluteUrl(merged.about_capabilities_image, req);
   res.json(merged);
 });
 
@@ -506,7 +533,11 @@ app.get('/api/products', async (req, res) => {
     const s = search.toString().toLowerCase();
     list = list.filter((p: any) => p.name.toLowerCase().includes(s) || p.short_description.toLowerCase().includes(s) || p.full_description.toLowerCase().includes(s));
   }
-  res.json(list);
+  const formattedList = list.map((p: any) => ({
+    ...p,
+    images: absoluteUrlArray(p.images, req)
+  }));
+  res.json(formattedList);
 });
 
 // GET specific product by slug
@@ -519,7 +550,17 @@ app.get('/api/product/:slug', async (req, res) => {
   }
   // related products inside same category
   const related = list.filter((p: any) => p.category === product.category && p.id !== product.id).slice(0, 3);
-  res.json({ product, related });
+  
+  const productCopy = {
+    ...product,
+    images: absoluteUrlArray(product.images, req)
+  };
+  const relatedCopy = related.map((p: any) => ({
+    ...p,
+    images: absoluteUrlArray(p.images, req)
+  }));
+
+  res.json({ product: productCopy, related: relatedCopy });
 });
 
 // GET product categories
@@ -574,7 +615,12 @@ app.get('/api/industries', async (req, res) => {
 app.get('/api/certificates', async (req, res) => {
   const db = loadDB();
   const list = await getTableData('certificates', db.certificates || []);
-  res.json(list);
+  const formattedList = list.map((c: any) => ({
+    ...c,
+    image_url: absoluteUrl(c.image_url, req),
+    file_url: absoluteUrl(c.file_url, req)
+  }));
+  res.json(formattedList);
 });
 
 // GET vacancies
@@ -631,7 +677,11 @@ app.get('/api/sliders', async (req, res) => {
     }
     const safeList = Array.isArray(list) ? [...list] : [...fallback];
     safeList.sort((a: any, b: any) => (a?.display_order || 0) - (b?.display_order || 0));
-    res.json(safeList);
+    const formattedList = safeList.map((s: any) => ({
+      ...s,
+      image_url: absoluteUrl(s.image_url, req)
+    }));
+    res.json(formattedList);
   } catch (err: any) {
     console.error('[API Sliders Error]', err);
     res.json(initialSliders);
