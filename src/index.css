@@ -1,0 +1,231 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+:root {
+  /* Default: Purelight base theme (Light Mode) and Red lubricant color */
+  --color-brand-primary: #ef4444;
+  --color-brand-lightest: #fca5a5;
+  --color-brand-light: #f87171;
+  --color-brand-dark: #dc2626;
+  --color-brand-darker: #b91c1c;
+  --color-brand-darkest: #7f1d1d;
+
+  /* Default Base Theme: Purelight (Light Mode) CSS Variables */
+  --bg-slate-900: #f8fafc;
+  --bg-slate-950: #ffffff;
+  --text-slate-100: #0f172a;
+  --text-slate-200: #1e293b;
+  --text-slate-300: #334155;
+  --text-slate-400: #64748b;
+  --border-slate-800: #e2e8f0;
+  --border-slate-850: #f1f5f9;
+  --border-slate-900: #cbd5e1;
+}
+
+/* Base Contrast Theme modifiers on :root or body */
+:root.mode-dark, .mode-dark {
+  --bg-slate-900: #0b0f19;
+  --bg-slate-950: #020617;
+  --text-slate-100: #f1f5f9;
+  --text-slate-200: #e2e8f0;
+  --text-slate-300: #cbd5e1;
+  --text-slate-400: #94a3b8;
+  --border-slate-800: #1e293b;
+  --border-slate-850: #1a2333;
+  --border-slate-900: #0f172a;
+}
+
+:root.mode-light, .mode-light {
+  --bg-slate-900: #f8fafc;
+  --bg-slate-950: #ffffff;
+  --text-slate-100: #0f172a;
+  --text-slate-200: #1e293b;
+  --text-slate-300: #334155;
+  --text-slate-400: #64748b;
+  --border-slate-800: #e2e8f0;
+  --border-slate-850: #f1f5f9;
+  --border-slate-900: #cbd5e1;
+}
+
+:root.mode-oled, .mode-oled {
+  --bg-slate-900: #000000;
+  --bg-slate-950: #000000;
+  --text-slate-100: #ffffff;
+  --text-slate-200: #f1f5f9;
+  --text-slate-300: #cbd5e1;
+  --text-slate-400: #cbd5e1;
+  --border-slate-800: #27272a;
+  --border-slate-850: #18181b;
+  --border-slate-900: #18181b;
+}
+
+:root.mode-cyber, .mode-cyber {
+  --bg-slate-900: #0c0a09;
+  --bg-slate-950: #1c1917;
+  --text-slate-100: #fafaf9;
+  --text-slate-200: #f5f5f4;
+  --text-slate-300: #e7e5e4;
+  --text-slate-400: #a8a29e;
+  --border-slate-800: #292524;
+  --border-slate-850: #292524;
+  --border-slate-900: #44403c;
+}
+
+/* Dynamic State Themes with maximum specificity to guarantee instant complete site transformation */
+:root, :root.theme-red, .theme-red {
+  --color-brand-primary: #ef4444;
+  --color-brand-lightest: #fca5a5;
+  --color-brand-light: #f87171;
+  --color-brand-dark: #dc2626;
+  --color-brand-darker: #b91c1c;
+  --color-brand-darkest: #7f1d1d;
+  
+  --color-amber-300: #fca5a5;
+  --color-amber-400: #f87171;
+  --color-amber-450: #f87171;
+  --color-amber-500: #ef4444;
+  --color-amber-600: #dc2626;
+  --color-amber-800: #b91c1c;
+  --color-amber-900: #7f1d1d;
+}
+
+:root.theme-amber, .theme-amber {
+  --color-brand-primary: #f59e0b;
+  --color-brand-lightest: #fde047;
+  --color-brand-light: #fbbf24;
+  --color-brand-dark: #d97706;
+  --color-brand-darker: #b45309;
+  --color-brand-darkest: #78350f;
+  
+  --color-amber-300: #fde047;
+  --color-amber-400: #fbbf24;
+  --color-amber-450: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-800: #b45309;
+  --color-amber-900: #78350f;
+}
+
+:root.theme-blue, .theme-blue {
+  --color-brand-primary: #3b82f6;
+  --color-brand-lightest: #93c5fd;
+  --color-brand-light: #60a5fa;
+  --color-brand-dark: #2563eb;
+  --color-brand-darker: #1d4ed8;
+  --color-brand-darkest: #1e3a8a;
+  
+  --color-amber-300: #93c5fd;
+  --color-amber-400: #60a5fa;
+  --color-amber-450: #60a5fa;
+  --color-amber-500: #3b82f6;
+  --color-amber-600: #2563eb;
+  --color-amber-800: #1d4ed8;
+  --color-amber-900: #1e3a8a;
+}
+
+:root.theme-emerald, .theme-emerald {
+  --color-brand-primary: #10b981;
+  --color-brand-lightest: #a7f3d0;
+  --color-brand-light: #34d399;
+  --color-brand-dark: #059669;
+  --color-brand-darker: #047857;
+  --color-brand-darkest: #064e3b;
+  
+  --color-amber-300: #a7f3d0;
+  --color-amber-400: #34d399;
+  --color-amber-450: #34d399;
+  --color-amber-500: #10b981;
+  --color-amber-600: #059669;
+  --color-amber-800: #047857;
+  --color-amber-900: #064e3b;
+}
+
+:root.theme-indigo, .theme-indigo {
+  --color-brand-primary: #6366f1;
+  --color-brand-lightest: #c7d2fe;
+  --color-brand-light: #818cf8;
+  --color-brand-dark: #4f46e5;
+  --color-brand-darker: #4338ca;
+  --color-brand-darkest: #312e81;
+  
+  --color-amber-300: #c7d2fe;
+  --color-amber-400: #818cf8;
+  --color-amber-450: #818cf8;
+  --color-amber-500: #6366f1;
+  --color-amber-600: #4f46e5;
+  --color-amber-800: #4338ca;
+  --color-amber-900: #312e81;
+}
+
+:root.theme-rose, .theme-rose {
+  --color-brand-primary: #f43f5e;
+  --color-brand-lightest: #fecdd3;
+  --color-brand-light: #fb7185;
+  --color-brand-dark: #e11d48;
+  --color-brand-darker: #be123c;
+  --color-brand-darkest: #881337;
+  
+  --color-amber-300: #fecdd3;
+  --color-amber-400: #fb7185;
+  --color-amber-450: #fb7185;
+  --color-amber-500: #f43f5e;
+  --color-amber-600: #e11d48;
+  --color-amber-800: #be123c;
+  --color-amber-900: #881337;
+}
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-amber-300: var(--color-brand-lightest);
+  --color-amber-400: var(--color-brand-light);
+  --color-amber-450: var(--color-brand-light);
+  --color-amber-500: var(--color-brand-primary);
+  --color-amber-600: var(--color-brand-dark);
+  --color-amber-800: var(--color-brand-darker);
+  --color-amber-900: var(--color-brand-darkest);
+
+  --color-slate-50: var(--bg-slate-900);
+  --color-slate-100: var(--text-slate-100);
+  --color-slate-200: var(--text-slate-200);
+  --color-slate-300: var(--text-slate-300);
+  --color-slate-400: var(--text-slate-400);
+  --color-slate-800: var(--border-slate-800);
+  --color-slate-850: var(--border-slate-850);
+  --color-slate-900: var(--bg-slate-900);
+  --color-slate-950: var(--bg-slate-950);
+  
+  --color-white: #ffffff;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-slate-900);
+    color: var(--text-slate-100);
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  }
+}
+
+/* Force elements that must remain absolute white to avoid disappearing online */
+.always-white {
+  color: #ffffff !important;
+}
+.always-bg-slate-950 {
+  background-color: #020617 !important;
+}
+
+/* Slick custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-slate-950);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-slate-800);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-brand-primary);
+}

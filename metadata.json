@@ -1,0 +1,6 @@
+{
+  "name": "PARAMOX Website and Management System",
+  "description": "Enterprise-grade website, admin dashboard, and lead generation system for PARAMOX industrial oils and lubricants.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
