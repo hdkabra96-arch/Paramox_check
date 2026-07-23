@@ -1,0 +1,152 @@
+# api/.htaccess
+# PARAMOX Backend Apache Route Redirector
+# Maps extensionless SPA paths to individual PHP files
+
+RewriteEngine On
+
+# Allow CORS Preflight OPTIONS requests
+RewriteCond %{REQUEST_METHOD} OPTIONS
+RewriteRule ^(.*)$ - [R=200,L]
+
+# 1. GET /api/products -> api/products.php
+RewriteCond %{REQUEST_METHOD} GET
+RewriteRule ^products$ products.php [L,QSA]
+
+# 2. GET /api/product/:slug -> api/products.php?slug=:slug
+RewriteCond %{REQUEST_METHOD} GET
+RewriteRule ^product/([a-zA-Z0-9\-_\+]+)$ products.php?slug=$1 [L,QSA]
+
+# 3. GET /api/categories -> api/categories.php
+RewriteCond %{REQUEST_METHOD} GET
+RewriteRule ^categories$ categories.php [L,QSA]
+
+# 4. POST /api/admin/categories -> api/categories.php
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^admin/categories$ categories.php [L,QSA]
+
+# 5. DELETE /api/admin/categories/:id -> api/categories.php?id=:id
+RewriteCond %{REQUEST_METHOD} DELETE
+RewriteRule ^admin/categories/([a-zA-Z0-9\-_\+]+)$ categories.php?id=$1 [L,QSA]
+
+# 6. POST /api/admin/products -> api/product_add.php
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^admin/products$ product_add.php [L,QSA]
+
+# 7. PUT /api/admin/products/:id -> api/product_update.php?id=:id
+RewriteCond %{REQUEST_METHOD} (PUT|POST)
+RewriteRule ^admin/products/([a-zA-Z0-9\-_\+]+)$ product_update.php?id=$1 [L,QSA]
+
+# 8. DELETE /api/admin/products/:id -> api/product_delete.php?id=:id
+RewriteCond %{REQUEST_METHOD} DELETE
+RewriteRule ^admin/products/([a-zA-Z0-9\-_\+]+)$ product_delete.php?id=$1 [L,QSA]
+
+# 9. POST /api/upload -> api/upload_image.php
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^upload$ upload_image.php [L,QSA]
+
+# 10. GET /api/certificates -> api/certificates.php
+RewriteCond %{REQUEST_METHOD} GET
+RewriteRule ^certificates$ certificates.php [L,QSA]
+
+# 11. POST /api/admin/certificates -> api/certificates.php?action=create
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^admin/certificates$ certificates.php?action=create [L,QSA]
+
+# 12. PUT /api/admin/certificates/:id -> api/certificates.php?action=update&id=:id
+RewriteCond %{REQUEST_METHOD} (PUT|POST)
+RewriteRule ^admin/certificates/([a-zA-Z0-9\-_\+]+)$ certificates.php?action=update&id=$1 [L,QSA]
+
+# 13. DELETE /api/admin/certificates/:id -> api/certificates.php?id=:id
+RewriteCond %{REQUEST_METHOD} DELETE
+RewriteRule ^admin/certificates/([a-zA-Z0-9\-_\+]+)$ certificates.php?id=$1 [L,QSA]
+
+# 14. GET /api/sliders -> api/sliders.php
+RewriteCond %{REQUEST_METHOD} GET
+RewriteRule ^sliders$ sliders.php [L,QSA]
+
+# 15. POST /api/admin/sliders -> api/sliders.php?action=create
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^admin/sliders$ sliders.php?action=create [L,QSA]
+
+# 16. PUT /api/admin/sliders/:id -> api/sliders.php?action=update&id=:id
+RewriteCond %{REQUEST_METHOD} (PUT|POST)
+RewriteRule ^admin/sliders/([a-zA-Z0-9\-_\+]+)$ sliders.php?action=update&id=$1 [L,QSA]
+
+# 17. DELETE /api/admin/sliders/:id -> api/sliders.php?id=:id
+RewriteCond %{REQUEST_METHOD} DELETE
+RewriteRule ^admin/sliders/([a-zA-Z0-9\-_\+]+)$ sliders.php?id=$1 [L,QSA]
+
+# 18. GET /api/addresses -> api/addresses.php
+RewriteCond %{REQUEST_METHOD} GET
+RewriteRule ^addresses$ addresses.php [L,QSA]
+
+# 19. POST /api/admin/addresses -> api/addresses.php?action=create
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^admin/addresses$ addresses.php?action=create [L,QSA]
+
+# 20. PUT /api/admin/addresses/:id -> api/addresses.php?action=update&id=:id
+RewriteCond %{REQUEST_METHOD} (PUT|POST)
+RewriteRule ^admin/addresses/([a-zA-Z0-9\-_\+]+)$ addresses.php?action=update&id=$1 [L,QSA]
+
+# 21. DELETE /api/admin/addresses/:id -> api/addresses.php?id=:id
+RewriteCond %{REQUEST_METHOD} DELETE
+RewriteRule ^admin/addresses/([a-zA-Z0-9\-_\+]+)$ addresses.php?id=$1 [L,QSA]
+
+# 22. GET /api/vacancies -> api/vacancies.php
+RewriteCond %{REQUEST_METHOD} GET
+RewriteRule ^vacancies$ vacancies.php [L,QSA]
+
+# 23. POST /api/admin/vacancies -> api/vacancies.php?action=create
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^admin/vacancies$ vacancies.php?action=create [L,QSA]
+
+# 24. PUT /api/admin/vacancies/:id -> api/vacancies.php?action=update&id=:id
+RewriteCond %{REQUEST_METHOD} (PUT|POST)
+RewriteRule ^admin/vacancies/([a-zA-Z0-9\-_\+]+)$ vacancies.php?action=update&id=$1 [L,QSA]
+
+# 25. DELETE /api/admin/vacancies/:id -> api/vacancies.php?id=:id
+RewriteCond %{REQUEST_METHOD} DELETE
+RewriteRule ^admin/vacancies/([a-zA-Z0-9\-_\+]+)$ vacancies.php?id=$1 [L,QSA]
+
+# 26. POST /api/admin/request-otp -> api/send_otp.php
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^admin/request-otp$ send_otp.php [L,QSA]
+
+# 27. POST /api/admin/verify-otp -> api/login.php?action=otp
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^admin/verify-otp$ login.php?action=otp [L,QSA]
+
+# 28. GET /api/admin/submissions -> api/inquiries.php
+RewriteCond %{REQUEST_METHOD} GET
+RewriteRule ^admin/submissions$ inquiries.php [L,QSA]
+
+# 29. POST /api/contact -> api/send_contact.php
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^contact$ send_contact.php [L,QSA]
+
+# 30. POST /api/dealer-inquiry -> api/inquiries.php?type=dealer
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^dealer-inquiry$ inquiries.php?type=dealer [L,QSA]
+
+# 31. POST /api/quote-request -> api/inquiries.php?type=quote
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^quote-request$ inquiries.php?type=quote [L,QSA]
+
+# 32. POST /api/career-apply -> api/careers.php
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^career-apply$ careers.php [L,QSA]
+
+# 33. GET /api/settings -> api/settings.php
+RewriteCond %{REQUEST_METHOD} GET
+RewriteRule ^settings$ settings.php [L,QSA]
+
+# 34. POST /api/admin/settings -> api/settings.php
+RewriteCond %{REQUEST_METHOD} POST
+RewriteRule ^admin/settings$ settings.php [L,QSA]
+
+# 35. GET/POST /api/seopages or /api/admin/seopages -> api/pages.php
+RewriteRule ^(admin/)?seopages$ pages.php [L,QSA]
+
+# 36. GET/POST /api/admin/translations -> api/translations.php
+RewriteRule ^admin/translations$ translations.php [L,QSA]
+RewriteRule ^admin/translations/bulk$ translations.php [L,QSA]

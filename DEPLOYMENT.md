@@ -1,80 +1,91 @@
-# PARAMOX Enterprise Website & Admin Management System
-## Production Deployment Guide (Hostinger Shared / VPS)
+# Hostinger Deployment Guide - PHP & MySQL Migration
 
-This guide documents the procedures for deploying the PARAMOX application directly on Hostinger Shared Business, Cloud, or VPS hosting.
+This guide details the steps to deploy the migrated PARAMOX Website and Admin Management System to Hostinger Shared Hosting.
 
 ---
 
-## 1. PROJECT DIRECTORY ARCHITECTURE
+## 1. Directory Structure on Hostinger
+
+Your `public_html` folder on Hostinger should have the following layout:
 
 ```text
-/
-├── dist/                          <- Compiled SPA Production Build files (HTML, JS, CSS)
-├── php-backend/                   <- OOP PHP API and Installation wizard folder
-│   ├── api/
-│   │   ├── index.php              <- Central Router gateway & CRUD controller
-│   │   └── uploads/               <- Target folder for resumes & media assets
-│   ├── install.php                <- DB Installer Wizard layout (Hostinger)
-│   └── database.sql               <- Production-ready MySQL 8.3 schema
-├── package.json                   <- Node.js metadata & scripts
-└── DEPLOYMENT.md                  <- This file!
+public_html/ (Root Directory)
+├── assets/                     <- Static frontend compiled assets (JS, CSS, images)
+├── index.html                  <- Frontend entrance point
+├── vite.svg                    <- Icons / static site favicon
+└── api/                        <- PHP API and Database Gateway
+    ├── .htaccess               <- Routing redirects for clean REST URLs
+    ├── database.php            <- Central PDO connection helper
+    ├── database.sql            <- MySQL database structure dump
+    ├── login.php               <- Session authentication / Verify OTP
+    ├── logout.php              <- Ends administrator session
+    ├── send_otp.php            <- OTP generator and SMTP dispatcher
+    ├── products.php            <- GET products listing / product details
+    ├── product_add.php         <- POST register a new product
+    ├── product_update.php      <- PUT/POST update product details
+    ├── product_delete.php      <- DELETE product catalog entry
+    ├── categories.php          <- Product categories listing & admin CRUD
+    ├── inquiries.php           <- Form lead capture and submissions aggregates
+    ├── careers.php             <- Job application handler and resume receiver
+    ├── certificates.php        <- Certifications management CRUD
+    ├── pages.php               <- SEO Pages CMS CRUD
+    ├── settings.php            <- Global company configuration settings
+    ├── upload_image.php        <- Local base64 image downscale & save helper
+    ├── upload_pdf.php          <- Local document brochures/resumes upload helper
+    └── uploads/                <- Filesystem storage for uploaded media files
+        ├── products/           <- Product showcase images
+        ├── pdf/                <- Datasheets and brochures (TDS, MSDS)
+        ├── certificates/       <- Quality ISO certifications
+        ├── slider/             <- Hero slide background banners
+        └── career/             <- Career candidate resume PDFs
 ```
 
 ---
 
-## 2. HOSTINGER INSTALLATION PROCEDURE
+## 2. Hostinger Installation & Deployment Steps
 
 ### Step A: Export & Build Frontend Assets
-1. Compress and zip the codebase, or run a final production compile on your machine:
+1. Open your terminal in the local project directory and compile your React app:
    ```bash
    npm run build
    ```
-2. Upload the compiled files inside your `./dist` folder to your Hostinger `public_html` folder using hPanel File Manager or FTP.
+2. Compress the contents of your local `dist` folder into a single `.zip` archive.
+3. In your Hostinger hPanel -> **File Manager**, navigate to your domain's `public_html` directory and upload the `.zip` archive.
+4. Extract the archive. The compiled assets (`index.html`, `assets/`, etc.) should now reside directly at the root of `public_html`.
 
-### Step B: Setup PHP Backend API Gateway
-1. Move the contents of `php-backend/` into `public_html/api/` (or create a custom subdirectory, e.g., `/api`).
-2. Make sure that the `public_html/api/uploads/` directory has write-permissions (`chmod 755` or `chmod 777`).
+### Step B: Upload the PHP API Gateway
+1. Compress the contents of your local `api/` directory (excluding the `uploads/` contents, if any) into a `.zip` archive.
+2. In Hostinger **File Manager**, upload and extract this archive into `public_html/api/`.
+3. Set write permissions (`chmod 755` or `chmod 777`) for the `api/uploads/` directory and its subdirectories (`products`, `pdf`, `certificates`, `slider`, `career`). This allows the file upload handlers to save base64 and PDF files securely to disk.
 
-### Step C: Run Database & Config Installer (hPanel)
-1. Go to your Hostinger hPanel -> **Databases** -> **MySQL Databases** and create a new database. Note down:
-   - MySQL Hostname (usually `localhost`)
-   - MySQL Database Name
-   - MySQL Username
-   - MySQL Password
-2. Access the interactive installer wizard on your web browser:
-   ```text
-   http://yourdomain.com/api/install.php
+### Step C: Create and Import the MySQL Database
+1. Go to your Hostinger hPanel -> **Databases** -> **MySQL Databases**.
+2. Create a new database and note down:
+   - **MySQL Host** (usually `localhost`)
+   - **MySQL Database Name**
+   - **MySQL Username**
+   - **MySQL Password**
+3. Navigate to **phpMyAdmin** for your new database.
+4. Click the **Import** tab, select the `api/database.sql` file, and click **Go** to load the complete database structure.
+
+### Step D: Update Database Credentials in PHP
+1. In Hostinger **File Manager**, open `public_html/api/database.php` for editing.
+2. Update the credentials on lines 4–7:
+   ```php
+   define('DB_HOST', 'localhost'); // Host name
+   define('DB_USER', 'your_hostinger_db_user'); // Database User
+   define('DB_PASS', 'your_hostinger_db_password'); // Database Password
+   define('DB_NAME', 'your_hostinger_db_name'); // Database Name
    ```
-3. Enter your MySQL database credentials. The installer wizard will automatically:
-   - Check connection pathways
-   - Import the full structured schema from `database.sql`
-   - Register default administrator: `admin` with hashed password `adminpassword123`
-   - Generate `config.php` containing your credentials for the secure REST API router
+3. Save changes.
 
 ---
 
-## 3. CORE REST API SCHEMAS
+## 3. Administrator Panel Credentials
 
-The central REST gateway on Hostinger is handled via standard OOP requests matching these endpoints:
+The default administrator login parameters are pre-seeded in the database:
+- **Default Username**: `admin`
+- **Default Email**: `admin@paramox.com`
+- **Default Password**: `adminpassword123`
 
-| Endpoint route | HTTP Method | Public / Admin | Description |
-| :--- | :--- | :--- | :--- |
-| `/api/categories` | `GET` | Public | Lists all product categories |
-| `/api/products` | `GET` | Public | Returns all active industrial lubricants with search filters |
-| `/api/product/{slug}` | `GET` | Public | Fetches complete viscosity parameters and related lubricants |
-| `/api/quote-request` | `POST` | Public | Submits bulk purchase quote queries into database |
-| `/api/dealer-inquiry`| `POST` | Public | Registers a dealership application form |
-| `/api/career-apply` | `POST` | Public | Stores a career applicant profile with Base64 resume attachments |
-| `/api/contact` | `POST` | Public | Submits standard contact sitemaps form leads |
-| `/api/admin/login` | `POST` | Public | Secure admin login authentication |
-| `/api/admin/submissions`| `GET` | Admin | Fetches leads, careers, quotes, and web settings logs |
-
----
-
-## 4. ADVICE & COMPLIANCE
-
-* **PHP Requirement**: Hostinger Shared Hosting must have PHP 8.1, 8.2, or 8.3 activated via hPanel -> **Advanced** -> **PHP Configuration**.
-* **Access Credentials**: Default administrator parameters for dashboard testing is:
-  - **Username**: `admin`
-  - **Password**: `adminpassword123`
-* **Custom Changes**: Remember to change the admin password immediately upon your first login inside the dashboard settings under the configurations column.
+You can change these parameters directly in phpMyAdmin under the `users` table or using the settings console inside the admin panel.

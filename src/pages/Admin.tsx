@@ -9,8 +9,6 @@ import {
   Upload, Image
 } from 'lucide-react';
 import { Product, ProductCategory, BlogPost, DownloadItem, WebsiteSettings, HeroSlider, Certificate, JobVacancy, OfficeAddress } from '../types';
-import { SUPABASE_SCHEMA_SQL } from '../data/supabase_schema';
-import { supabase } from '../lib/supabaseClient';
 import { initialVacancies, initialAddresses } from '../data/initialData';
 
 const PAGE_GROUPS: Record<string, { name: string; path: string; keys: string[] }> = {
@@ -349,15 +347,11 @@ export default function Admin() {
   const [sessionLoading, setSessionLoading] = useState(true);
 
   // Active module tab
-  const [activeTab, setActiveTab] = useState<'analytics' | 'submissions' | 'products' | 'certificates' | 'vacancies' | 'languages' | 'configs' | 'supabase' | 'pages_content' | 'sliders'>('analytics');
+  const [activeTab, setActiveTab] = useState<'analytics' | 'submissions' | 'products' | 'certificates' | 'vacancies' | 'languages' | 'configs' | 'pages_content' | 'sliders'>('analytics');
 
   // Submissions State
   const [submissions, setSubmissions] = useState<any>(null);
 
-  // Supabase Sync State
-  const [supabaseStatus, setSupabaseStatus] = useState<any>(null);
-  const [checkingSupabase, setCheckingSupabase] = useState(false);
-  const [syncingAllSupabase, setSyncingAllSupabase] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [subType, setSubType] = useState<'leads' | 'quotes' | 'dealers' | 'careers' | 'newsletter'>('leads');
 
@@ -551,9 +545,6 @@ export default function Admin() {
   }, [adminUser]);
 
   useEffect(() => {
-    if (activeTab === 'supabase' && adminUser) {
-      checkSupabaseStatus();
-    }
     if (activeTab === 'sliders' && adminUser) {
       loadSlidersList();
     }
@@ -565,29 +556,7 @@ export default function Admin() {
     }
   }, [activeTab, adminUser]);
 
-  const checkSupabaseStatus = () => {
-    setCheckingSupabase(true);
-    axios.get('/api/admin/supabase/status')
-      .then(res => setSupabaseStatus(res.data))
-      .catch(err => console.log('Error checking Supabase:', err))
-      .finally(() => setCheckingSupabase(false));
-  };
 
-  const handleSyncAllSupabase = () => {
-    if (!confirm('This will synchronize all local inquiries, lead submissions, and click analytics from your server to your Supabase instance. Proceed?')) return;
-    setSyncingAllSupabase(true);
-    axios.post('/api/admin/supabase/sync-all')
-      .then(res => {
-        if (res.data.success) {
-          alert('Full Database Sync Completed successfully!');
-          checkSupabaseStatus();
-        } else {
-          alert('Sync failed: ' + JSON.stringify(res.data));
-        }
-      })
-      .catch(err => alert('Sync failure: ' + err.message))
-      .finally(() => setSyncingAllSupabase(false));
-  };
 
   const loadSubmissions = () => {
     axios.get('/api/admin/submissions')
@@ -883,32 +852,28 @@ export default function Admin() {
   useEffect(() => {
     const restoreSession = async () => {
       try {
-        // First check if there is a local mock session already active
+        // First check if there is a local session already active
         const savedAuth = localStorage.getItem('paramox_admin');
         if (savedAuth) {
           const parsed = JSON.parse(savedAuth);
-          if (parsed.token?.startsWith('mock_local_token_')) {
-            setAdminUser(parsed);
-            setSessionLoading(false);
-            return;
-          }
+          setAdminUser(parsed);
+          setSessionLoading(false);
+          return;
         }
 
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session && session.user?.email) {
-          const checkRes = await axios.get(`/api/admin/check-admin?email=${encodeURIComponent(session.user.email)}`);
-          if (checkRes.data.isAdmin) {
-            setAdminUser({
-              id: session.user.id,
-              email: session.user.email,
-              full_name: checkRes.data.user?.full_name || session.user.email.split('@')[0],
-              role: checkRes.data.user?.role || 'admin',
-              token: session.access_token
-            });
-          } else {
-            await supabase.auth.signOut();
-            setAdminUser(null);
-          }
+        const checkRes = await axios.get('/api/admin/check-admin');
+        if (checkRes.data.isAdmin && checkRes.data.user) {
+          const userObj = {
+            id: checkRes.data.user.id,
+            email: checkRes.data.user.email,
+            full_name: checkRes.data.user.full_name || checkRes.data.user.email.split('@')[0],
+            role: checkRes.data.user.role || 'admin',
+            token: 'php_session_active'
+          };
+          setAdminUser(userObj);
+          localStorage.setItem('paramox_admin', JSON.stringify(userObj));
+        } else {
+          setAdminUser(null);
         }
       } catch (err) {
         console.warn('Error restoring secure session:', err);
@@ -918,46 +883,6 @@ export default function Admin() {
     };
 
     restoreSession();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      // Check if we are running in local mock session mode
-      const savedAuth = localStorage.getItem('paramox_admin');
-      if (savedAuth) {
-        try {
-          const parsed = JSON.parse(savedAuth);
-          if (parsed.token?.startsWith('mock_local_token_')) {
-            // Keep local session, ignore Supabase auth state change
-            return;
-          }
-        } catch (e) { }
-      }
-
-      if (session && session.user?.email) {
-        try {
-          const checkRes = await axios.get(`/api/admin/check-admin?email=${encodeURIComponent(session.user.email)}`);
-          if (checkRes.data.isAdmin) {
-            setAdminUser({
-              id: session.user.id,
-              email: session.user.email,
-              full_name: checkRes.data.user?.full_name || session.user.email.split('@')[0],
-              role: checkRes.data.user?.role || 'admin',
-              token: session.access_token
-            });
-          } else {
-            await supabase.auth.signOut();
-            setAdminUser(null);
-          }
-        } catch (err) {
-          console.warn('Auth state change verification failed:', err);
-        }
-      } else {
-        setAdminUser(null);
-      }
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
   }, [setAdminUser]);
 
   // Protect admin routes and handle redirects
@@ -1054,7 +979,7 @@ export default function Admin() {
 
   const handleLogout = async () => {
     try {
-      await supabase.auth.signOut();
+      await axios.post('/api/logout');
     } catch (e) {
       console.error('Sign out error:', e);
     }
@@ -1710,13 +1635,6 @@ export default function Admin() {
           >
             <Image size={16} />
             <span>Hero Sliders</span>
-          </button>
-          <button
-            onClick={() => { setActiveTab('supabase'); setIsAdding(false); }}
-            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-left transition-colors ${activeTab === 'supabase' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400 hover:bg-slate-900'}`}
-          >
-            <ShieldCheck size={16} />
-            <span>Supabase Cloud Sync</span>
           </button>
         </nav>
 
@@ -3398,108 +3316,7 @@ export default function Admin() {
           </form>
         )}
 
-        {/* TAB 6: SUPABASE CLOUD SYNC */}
-        {activeTab === 'supabase' && (
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-8 text-left animate-fade-in">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-900 pb-4">
-              <div>
-                <h2 className="text-lg font-bold text-white uppercase font-sans">Supabase Real-time Cloud Synchronization</h2>
-                <p className="text-slate-500 text-[11px] mt-1 font-mono">Connects the PARAMOX corporate website directly with your Supabase PostgreSQL instance.</p>
-              </div>
-              <button
-                onClick={checkSupabaseStatus}
-                disabled={checkingSupabase}
-                className="bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 text-slate-300 font-mono text-xxs uppercase tracking-wider font-bold px-4 py-2 rounded-lg flex items-center gap-1.5 transition-colors disabled:opacity-50"
-              >
-                <span>{checkingSupabase ? 'Verifying...' : 'Refresh Status'}</span>
-              </button>
-            </div>
 
-            {/* Connection Credentials Info Card */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 bg-slate-900/50 border border-slate-850 rounded-xl p-5 space-y-4">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">Configuration Parameters</h3>
-                <div className="space-y-3 text-xxs font-mono">
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                    <span className="text-slate-500 font-semibold md:col-span-1">PROJECT NAME</span>
-                    <span className="text-white md:col-span-3 font-sans">paramox</span>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                    <span className="text-slate-500 font-semibold md:col-span-1">API URL</span>
-                    <span className="text-amber-500 select-all md:col-span-3">https://ysceseecnxjdqpsxxcpe.supabase.co</span>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                    <span className="text-slate-500 font-semibold md:col-span-1">ANON API KEY</span>
-                    <span className="text-slate-400 break-all select-all md:col-span-3">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzY2VzZWVjbnhqZHFwc3h4Y3BlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMTA1NDUsImV4cCI6MjA5OTc4NjU0NX0.ZysnREvugN02nZdNQnFknNArKERn4J-jgFw4JraM3b0</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Status Board */}
-              <div className="bg-slate-900/50 border border-slate-850 rounded-xl p-5 flex flex-col justify-between space-y-4">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">Status</h3>
-                {supabaseStatus ? (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className={`w-3 h-3 rounded-full ${supabaseStatus.connected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
-                      <span className="font-mono text-xs font-bold text-white">{supabaseStatus.connected ? 'ACTIVE & CONNECTED' : 'TABLES PENDING'}</span>
-                    </div>
-                    <p className="text-[10px] text-slate-450 leading-relaxed">
-                      {supabaseStatus.connected
-                        ? 'Great! The applet is successfully communicating with your Supabase database.'
-                        : 'Credentials are valid, but schemas must be created in your Supabase SQL editor.'}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="text-xxs font-mono text-slate-500">Retrieving status...</div>
-                )}
-                <button
-                  onClick={handleSyncAllSupabase}
-                  disabled={syncingAllSupabase || !supabaseStatus?.connected}
-                  className="bg-amber-500 hover:bg-amber-600 disabled:bg-amber-500/20 disabled:text-slate-505 text-slate-950 font-bold font-mono text-xxs uppercase tracking-wider py-2.5 rounded-lg text-center transition-colors select-none"
-                >
-                  {syncingAllSupabase ? 'Synchronizing Database...' : 'Sync Local Data to Supabase'}
-                </button>
-              </div>
-            </div>
-
-            {/* Table Checklist */}
-            <div className="bg-slate-900/40 border border-slate-850 rounded-xl p-5 space-y-4">
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">Database Tables Checklist</h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 font-mono text-xxs text-left">
-                {supabaseStatus && supabaseStatus.tables && Object.keys(supabaseStatus.tables).map((tableName) => {
-                  const tInfo = supabaseStatus.tables[tableName];
-                  return (
-                    <div key={tableName} className="bg-slate-950/60 border border-slate-900 rounded-lg p-3.5 flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <span className="text-white font-bold block">{tableName}</span>
-                        <span className="text-slate-500 text-[10px] block">{tInfo.exists ? `${tInfo.count} rows found` : 'Table not found'}</span>
-                      </div>
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${tInfo.exists ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
-                        {tInfo.exists ? 'Ok' : 'Missing'}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* SQL Query Schema block */}
-            <div className="bg-slate-900/40 border border-slate-850 rounded-xl p-5 space-y-4">
-              <div className="flex justify-between items-center">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">1-Click Complete Schema Creation SQL</h3>
-                <span className="text-xxs text-amber-500 font-mono">Copy paste into Supabase SQL Editor</span>
-              </div>
-
-              <div className="relative">
-                <pre className="bg-slate-950 border border-slate-900 rounded-lg p-4 font-mono text-[10px] text-slate-300 leading-normal overflow-x-auto max-h-64 select-all text-left">
-                  {SUPABASE_SCHEMA_SQL}
-                </pre>
-              </div>
-            </div>
-          </div>
-        )}
 
 
         {/* TAB 7: WEBSITE PAGES & CONTENT */}
